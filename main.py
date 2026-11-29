@@ -378,12 +378,19 @@ def main():
         if not name.endswith(".in"):
             continue
         stem = name[:-3]
-        with open(os.path.join(in_dir, name), "r", encoding="utf-8") as f:
-            data = json.loads(f.read().strip())
-        label, onset = classify(data["timestamps"], data["values"])
+        out_path = os.path.join(out_dir, stem + ".out")
+        try:
+            with open(os.path.join(in_dir, name), "r",
+                      encoding="utf-8") as f:
+                data = json.loads(f.read().strip())
+            label, onset = classify(data["timestamps"], data["values"])
+        except Exception:
+            # A malformed input must not kill the whole batch (one bad case
+            # would otherwise cost every other case its output): fall back to
+            # insufficient_data for that case alone.
+            label, onset = "insufficient_data", None
         out = {"label": label, "onset_time": onset}
-        with open(os.path.join(out_dir, stem + ".out"), "w",
-                  encoding="utf-8") as f:
+        with open(out_path, "w", encoding="utf-8") as f:
             f.write(json.dumps(out) + "\n")
 
 
